@@ -1,0 +1,43 @@
+version: v1.11.8
+
+dsn: postgres://hydra:secret@postgres:5432/hydra?sslmode=disable&max_conns=20&max_idle_conns=4
+
+serve:
+  cookies:
+    same_site_mode: Lax
+  
+urls:
+  self:
+    issuer: http://127.0.0.1:4444/
+  consent: http://127.0.0.1:3000/consent
+  login: http://127.0.0.1:3000/login
+  logout: http://127.0.0.1:3000/logout
+
+secrets:
+  system:
+    - this-is-the-primary-secret
+  cookie:
+    - this-is-the-cookie-secret
+
+oidc:
+  subject_identifiers:
+    supported_types:
+      - pairwise
+      - public
+    pairwise:
+      salt: this-is-the-salt
+
+
+ttl:
+  login_consent_request: 30m
+  access_token: 1h
+  refresh_token: 720h
+  id_token: 1h
+  auth_code: 10m
+
+oauth2:
+  expose_internal_errors: true
+
+log:
+  level: debug
+  format: text

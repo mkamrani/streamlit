@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:13
+    platform: linux/amd64
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=hydra
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=hydra
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - hydranet
+
+  hydra-migrate:
+    image: oryd/hydra:v2.2.0
+    platform: linux/amd64
+    environment:
+      - DSN=postgres://hydra:secret@postgres:5432/hydra?sslmode=disable&max_conns=20&max_idle_conns=4
+    command: migrate -c /etc/config/hydra/hydra.yml sql -e --yes
+    volumes:
+      - ./config:/etc/config/hydra
+    restart: on-failure
+    depends_on:
+      - postgres
+    networks:
+      - hydranet
+
+  hydra:
+    image: oryd/hydra:v2.2.0
+    platform: linux/amd64
+    ports:
+      - "4444:4444" # Public port
+      - "4445:4445" # Admin port
+    command: serve -c /etc/config/hydra/hydra.yml all --dev
+    volumes:
+      - ./config:/etc/config/hydra
+    environment:
+      - DSN=postgres://hydra:secret@postgres:5432/hydra?sslmode=disable&max_conns=20&max_idle_conns=4
+      - SECRETS_SYSTEM=${SECRETS_SYSTEM:-this-is-the-primary-secret}
+      - SECRETS_COOKIE=${SECRETS_COOKIE:-this-is-the-cookie-secret}
+    restart: unless-stopped
+    depends_on:
+      - hydra-migrate
+    networks:
+      - hydranet
+
+  consent-app:
+    build: ../simple-consent
+    platform: linux/amd64
+    ports:
+      - "3000:3000"
+    environment:
+      - HYDRA_ADMIN_URL=http://hydra:4445
+    restart: unless-stopped
+    depends_on:
+      - hydra
+    networks:
+      - hydranet
+
+volumes:
+  postgres_data:
+
+networks:
+  hydranet:
+    driver: bridge
