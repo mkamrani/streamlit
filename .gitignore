@@ -27,6 +27,13 @@ wheels/
 *.egg
 
 # Docker volumes and data
+hydra-setup/data/
+hydra-setup/backups/
+
+# Application logs
+logs/
+*.log
+*.pid
 
 # IDE files
 .vscode/
