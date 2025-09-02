@@ -1,4 +1,4 @@
-.PHONY: help up down status clients api-start api-stop api-status api-test dev-all dev-stop
+.PHONY: help up down status clients api-start api-stop api-status api-test token dev-all dev-stop
 
 help: ## Show available commands
 	@echo "🔧 Ory Hydra OIDC Server + FastAPI"
@@ -70,6 +70,31 @@ api-status: ## Check FastAPI status
 api-test: ## Test FastAPI endpoints
 	@echo "🧪 Testing FastAPI endpoints..."
 	@cd ../api && python3 test_client.py
+
+token: ## Get access token for API testing
+	@echo "🔑 Getting access token..."
+	@curl -s -X POST http://127.0.0.1:4444/oauth2/token \
+		-H "Authorization: Basic bWFjaGluZS1jbGllbnQ6bWFjaGluZS1zZWNyZXQ=" \
+		-d 'grant_type=client_credentials&scope=read write' > /tmp/token_response.json
+	@if [ -s /tmp/token_response.json ]; then \
+		TOKEN=$$(cat /tmp/token_response.json | jq -r '.access_token' 2>/dev/null); \
+		if [ -n "$$TOKEN" ] && [ "$$TOKEN" != "null" ]; then \
+			echo "✅ Token: $$TOKEN"; \
+			echo ""; \
+			echo "💡 Usage examples:"; \
+			echo "  export TOKEN=$$TOKEN"; \
+			echo "  curl -H \"Authorization: Bearer \$$TOKEN\" http://127.0.0.1:8000/protected"; \
+			echo "  curl -H \"Authorization: Bearer \$$TOKEN\" http://127.0.0.1:8000/user/profile"; \
+			echo "  cd ../api && python3 test_client.py \$$TOKEN"; \
+		else \
+			echo "❌ Invalid token response:"; \
+			cat /tmp/token_response.json; \
+		fi; \
+	else \
+		echo "❌ Failed to get token. Is Hydra running?"; \
+		echo "💡 Try: make status"; \
+	fi
+	@rm -f /tmp/token_response.json
 
 dev-all: ## Start everything (Hydra + API)
 	@echo "🚀 Starting complete development environment..."
